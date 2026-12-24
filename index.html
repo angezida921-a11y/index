@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Joyeux Noël — Animation Féerique</title>
+    <!-- Polices élégantes pour le titre -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS pour l'interface glassmorphism -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712;
+            font-family: 'Montserrat', sans-serif;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Typographie lumineuse pour Joyeux Noël */
+        .christmas-title {
+            font-family: 'Great Vibes', cursive;
+            text-shadow: 
+                0 0 10px rgba(255, 255, 255, 0.8),
+                0 0 25px rgba(255, 215, 0, 0.6),
+                0 0 45px rgba(255, 180, 0, 0.4);
+            animation: titleGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% {
+                opacity: 0.88;
+                text-shadow: 
+                    0 0 10px rgba(255, 255, 255, 0.7),
+                    0 0 20px rgba(255, 215, 0, 0.5),
+                    0 0 35px rgba(255, 165, 0, 0.3);
+            }
+            100% {
+                opacity: 1;
+                text-shadow: 
+                    0 0 14px rgba(255, 255, 255, 0.95),
+                    0 0 32px rgba(255, 223, 80, 0.8),
+                    0 0 55px rgba(255, 190, 40, 0.55);
+            }
+        }
+
+        /* Panneau en verre dépoli (Glassmorphism) */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .glass-btn:active {
+            transform: translateY(0) scale(0.97);
+        }
+
+        .glass-btn.active {
+            background: rgba(255, 215, 100, 0.22);
+            border-color: rgba(255, 225, 130, 0.55);
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.25);
+        }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Canevas principal plein écran -->
+    <canvas id="scene"></canvas>
+
+    <!-- Message "Joyeux Noël !" en haut -->
+    <header class="pointer-events-none fixed top-5 sm:top-8 left-0 right-0 flex flex-col items-center justify-center z-10 px-4 text-center">
+        <h1 class="christmas-title text-5xl sm:text-6xl md:text-7xl text-white tracking-wide">
+            Joyeux Noël !
+        </h1>
+        <p class="text-white/60 text-xs sm:text-sm font-light tracking-widest mt-1 uppercase drop-shadow">
+            Cliquez ou glissez pour lancer des étoiles
+        </p>
+    </header>
+
+    <!-- Barre de contrôle discrète en verre dépoli (en bas) -->
+    <div class="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-xl">
+        <div class="glass-panel rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-white">
+            
+            <!-- Bouton Musique (Boîte à musique Web Audio API) -->
+            <button id="btnMusic" class="glass-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 cursor-pointer" title="Activer/Désactiver la mélodie">
+                <svg id="iconMusicOff" class="w-4 h-4 text-amber-200/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+                <svg id="iconMusicOn" class="w-4 h-4 text-amber-300 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                </svg>
+                <span id="musicLabel">Mélodie</span>
+            </button>
+
+            <!-- Séparateur -->
+            <div class="hidden sm:block w-px h-6 bg-white/15"></div>
+
+            <!-- Bouton Thème de couleurs -->
+            <button id="btnTheme" class="glass-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 cursor-pointer" title="Changer le thème du sapin">
+                <span id="themeDot" class="w-3 h-3 rounded-full bg-gradient-to-tr from-amber-300 to-emerald-400 shadow"></span>
+                <span id="themeLabel">Or & Émeraude</span>
+            </button>
+
+            <!-- Séparateur -->
+            <div class="hidden sm:block w-px h-6 bg-white/15"></div>
+
+            <!-- Bouton Feu d'artifice / Pluie d'étoiles -->
+            <button id="btnFireworks" class="glass-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium flex items-center gap-2 cursor-pointer" title="Lancer un feu d'artifice de Noël">
+                <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                </svg>
+                <span>Feu d'artifice</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ====================================================================
+         * CONFIGURATION & ÉTAT GLOBAL
+         * ====================================================================
+         */
+        const canvas = document.getElementById('scene');
+        const ctx = canvas.getContext('2d');
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Suivi de la souris / toucher pour la parallaxe et les étincelles
+        const pointer = {
+            x: width / 2,
+            y: height / 2,
+            targetX: width / 2,
+            targetY: height / 2,
+            active: false,
+            windOffset: 0
+        };
+
+        // Thèmes de couleurs pour le sapin et les feux d'artifice
+        const THEMES = [
+            {
+                id: 'gold-emerald',
+                name: 'Or & Émeraude',
+                dotClass: 'from-amber-300 to-emerald-400',
+                treeColors: ['#ffd700', '#ffea70', '#fff3b0', '#10b981', '#34d399', '#059669', '#f59e0b'],
+                starColor: '#fff5c0',
+                starGlow: 'rgba(255, 215, 0, 0.85)',
+                aurora: ['rgba(16, 185, 129, 0.28)', 'rgba(56, 189, 248, 0.18)', 'rgba(52, 211, 153, 0.2)']
+            },
+            {
+                id: 'multicolor',
+                name: 'Magie Multicolore',
+                dotClass: 'from-rose-400 via-amber-300 to-sky-400',
+                treeColors: ['#ff4d6d', '#ffb703', '#00f5d4', '#4cc9f0', '#b5179e', '#72efdd', '#ffd166'],
+                starColor: '#ffffff',
+                starGlow: 'rgba(255, 200, 120, 0.9)',
+                aurora: ['rgba(139, 92, 246, 0.26)', 'rgba(236, 72, 153, 0.18)', 'rgba(45, 212, 191, 0.22)']
+            },
+            {
+                id: 'ice-silver',
+                name: 'Glace & Argent',
+                dotClass: 'from-sky-200 to-indigo-300',
+                treeColors: ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc', '#93c5fd', '#c7d2fe', '#f8fafc'],
+                starColor: '#f0f9ff',
+                starGlow: 'rgba(186, 230, 253, 0.95)',
+                aurora: ['rgba(125, 211, 252, 0.28)', 'rgba(165, 180, 252, 0.22)', 'rgba(224, 242, 254, 0.16)']
+            }
+        ];
+
+        let currentThemeIndex = 0;
+        let globalTime = 0;
+
+        /**
+         * Redimensionnement adaptatif haute résolution (Retina / Mobile)
+         */
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initStars();
+            initSnow();
+            initTreeParticles();
+        }
+        window.addEventListener('resize', resize);
+
+        /**
+         * ====================================================================
+         * 1. ÉTOILES SCINTILLANTES DU CIEL NOCTURNE
+         * ====================================================================
+         */
+        let stars = [];
+        function initStars() {
+            stars = [];
+            const count = Math.floor((width * height) / 4800);
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * (height * 0.72),
+                    radius: Math.random() * 1.6 + 0.3,
+                    baseAlpha: Math.random() * 0.7 + 0.2,
+                    twinkleSpeed: Math.random() * 2.5 + 0.8,
+                    twinklePhase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function drawSkyAndStars(t) {
+            // Dégradé profond du ciel d'hiver
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, height);
+            skyGrad.addColorStop(0, '#020617');
+            skyGrad.addColorStop(0.42, '#09152b');
+            skyGrad.addColorStop(0.75, '#0f253d');
+            skyGrad.addColorStop(1, '#162d47');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Scintillement des étoiles
+            for (let i = 0; i < stars.length; i++) {
+                const s = stars[i];
+                const alpha = s.baseAlpha * (0.55 + 0.45 * Math.sin(t * s.twinkleSpeed + s.twinklePhase));
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.fill();
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 2. AURORES BORÉALES ONDULANTES
+         * ====================================================================
+         */
+        function drawAurora(t) {
+            const theme = THEMES[currentThemeIndex];
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+
+            for (let band = 0; band < 3; band++) {
+                const baseY = height * (0.16 + band * 0.085);
+                const amp1 = 28 + band * 12;
+                const amp2 = 16 + band * 6;
+                const freq1 = 0.0022 + band * 0.0007;
+                const speed = 0.25 + band * 0.12;
+
+                ctx.beginPath();
+                const steps = 40;
+                const dx = width / steps;
+
+                ctx.moveTo(0, baseY + Math.sin(t * speed + band) * amp1);
+                for (let i = 1; i <= steps; i++) {
+                    const x = i * dx;
+                    const y = baseY
+                        + Math.sin(x * freq1 + t * speed + band * 2.1) * amp1
+                        + Math.cos(x * freq1 * 2.3 - t * speed * 0.7) * amp2;
+                    ctx.lineTo(x, y);
+                }
+
+                // Fermeture vers le bas avec dégradé vertical transparent
+                const gradHeight = height * 0.28;
+                ctx.lineTo(width, baseY + gradHeight);
+                ctx.lineTo(0, baseY + gradHeight);
+                ctx.closePath();
+
+                const grad = ctx.createLinearGradient(0, baseY - amp1, 0, baseY + gradHeight);
+                grad.addColorStop(0, 'rgba(0,0,0,0)');
+                grad.addColorStop(0.28, theme.aurora[band]);
+                grad.addColorStop(0.65, 'rgba(0,0,0,0.03)');
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+                ctx.fillStyle = grad;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        /**
+         * ====================================================================
+         * 3. TRAÎNEAU DU PÈRE NOËL EN SILHOUETTE
+         * ====================================================================
+         */
+        const sleigh = {
+            active: false,
+            x: -220,
+            y: 120,
+            speed: 1.5,
+            scale: 0.9,
+            timer: 350, // Apparaît assez rapidement la première fois
+            trail: []
+        };
+
+        function updateAndDrawSleigh(t) {
+            if (!sleigh.active) {
+                sleigh.timer--;
+                if (sleigh.timer <= 0) {
+                    sleigh.active = true;
+                    sleigh.x = -260;
+                    sleigh.y = height * (0.14 + Math.random() * 0.2);
+                    sleigh.speed = Math.max(1.4, width / 650);
+                    sleigh.scale = Math.max(0.65, Math.min(1.05, width / 1100));
+                    sleigh.trail = [];
+                }
+                return;
+            }
+
+            sleigh.x += sleigh.speed;
+            const currentY = sleigh.y + Math.sin(t * 1.8) * 10;
+
+            // Traînée de poussière d'étoiles dorées
+            if (Math.random() < 0.7) {
+                sleigh.trail.push({
+                    x: sleigh.x - 10 * sleigh.scale,
+                    y: currentY + 6 * sleigh.scale + (Math.random() - 0.5) * 10,
+                    vx: -0.5 - Math.random() * 0.8,
+                    vy: (Math.random() - 0.5) * 0.6,
+                    life: 1,
+                    size: Math.random() * 2.2 + 0.8
+                });
+            }
+
+            // Dessin de la traînée
+            for (let i = sleigh.trail.length - 1; i >= 0; i--) {
+                const p = sleigh.trail[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.018;
+                if (p.life <= 0) {
+                    sleigh.trail.splice(i, 1);
+                    continue;
+                }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 224, 130, ${p.life * 0.85})`;
+                ctx.fill();
+            }
+
+            // Dessin discret en silhouette du traîneau et des 3 rennes
+            ctx.save();
+            ctx.translate(sleigh.x, currentY);
+            ctx.scale(sleigh.scale, sleigh.scale);
+            ctx.fillStyle = '#040914';
+            ctx.strokeStyle = 'rgba(255, 230, 150, 0.25)';
+            ctx.lineWidth = 1;
+
+            // Patins et corps du traîneau
+            ctx.beginPath();
+            ctx.moveTo(-42, 16);
+            ctx.quadraticCurveTo(-20, 22, 16, 16);
+            ctx.lineTo(24, 6);
+            ctx.quadraticCurveTo(28, 2, 22, 0);
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 1.5;
+            ctx.globalAlpha = 0.5;
+            ctx.stroke();
+
+            ctx.globalAlpha = 0.92;
+            ctx.beginPath();
+            ctx.moveTo(-36, 12);
+            ctx.lineTo(14, 12);
+            ctx.quadraticCurveTo(22, 6, 18, -4);
+            ctx.lineTo(6, -2);
+            ctx.lineTo(-10, -8);
+            ctx.quadraticCurveTo(-28, -10, -34, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Père Noël (silhouette)
+            ctx.beginPath();
+            ctx.arc(-8, -10, 6, 0, Math.PI * 2);
+            ctx.arc(-8, -19, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rennes en silhouette
+            const drawReindeer = (rx, ry, bouncePhase) => {
+                ctx.save();
+                ctx.translate(rx, ry + Math.sin(t * 7 + bouncePhase) * 2.5);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 10, 4.5, -0.1, 0, Math.PI * 2);
+                ctx.fill();
+                // Cou & tête
+                ctx.beginPath();
+                ctx.moveTo(7, -2);
+                ctx.lineTo(14, -9);
+                ctx.lineTo(19, -8);
+                ctx.lineTo(14, -4);
+                ctx.closePath();
+                ctx.fill();
+                // Bois
+                ctx.strokeStyle = '#040914';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(14, -9);
+                ctx.lineTo(12, -16);
+                ctx.moveTo(12, -13);
+                ctx.lineTo(16, -15);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            // Rênes lumineuses discrètes
+            ctx.strokeStyle = 'rgba(255, 225, 130, 0.32)';
+            ctx.lineWidth = 0.9;
+            ctx.beginPath();
+            ctx.moveTo(18, -2);
+            ctx.lineTo(118, -2);
+            ctx.stroke();
+
+            drawReindeer(52, 0, 0);
+            drawReindeer(86, -2, 1.4);
+            drawReindeer(120, -4, 2.8);
+
+            // Petit nez rouge du renne de tête
+            ctx.beginPath();
+            ctx.arc(139, -12 + Math.sin(t * 7 + 2.8) * 2.5, 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = '#ff4d6d';
+            ctx.fill();
+
+            ctx.restore();
+
+            if (sleigh.x > width + 220) {
+                sleigh.active = false;
+                sleigh.timer = 750 + Math.random() * 500; // Prochain passage
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 4. COLLINES ENNEIGÉES
+         * ====================================================================
+         */
+        function drawSnowHills() {
+            const baseY = height * 0.84;
+
+            // Colline arrière
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, baseY - 25);
+            ctx.bezierCurveTo(width * 0.25, baseY - 90, width * 0.55, baseY + 10, width * 0.8, baseY - 55);
+            ctx.quadraticCurveTo(width * 0.92, baseY - 75, width, baseY - 35);
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            const backGrad = ctx.createLinearGradient(0, baseY - 80, 0, height);
+            backGrad.addColorStop(0, '#1e3a5f');
+            backGrad.addColorStop(1, '#0f233d');
+            ctx.fillStyle = backGrad;
+            ctx.fill();
+
+            // Colline avant enneigée et lumineuse
+            ctx.beginPath();
+            ctx.moveTo(0, height);
+            ctx.lineTo(0, baseY + 15);
+            ctx.bezierCurveTo(width * 0.28, baseY - 25, width * 0.65, baseY + 35, width, baseY - 12);
+            ctx.lineTo(width, height);
+            ctx.closePath();
+            const frontGrad = ctx.createLinearGradient(0, baseY - 20, 0, height);
+            frontGrad.addColorStop(0, '#dbeafe');
+            frontGrad.addColorStop(0.28, '#93b5d6');
+            frontGrad.addColorStop(1, '#264366');
+            ctx.fillStyle = frontGrad;
+            ctx.fill();
+        }
+
+        /**
+         * ====================================================================
+         * 5. SAPIN DE NOËL 3D EN PARTICULES & SPIRALES LUMINEUSES
+         * ====================================================================
+         */
+        let treeParticles = [];
+
+        function initTreeParticles() {
+            treeParticles = [];
+            const numSpirals = 3;
+            const particlesPerSpiral = 160;
+            const treeHeight = Math.min(height * 0.52, 430);
+            const maxRadius = Math.min(width * 0.23, treeHeight * 0.44);
+
+            // Guirlandes en spirale 3D
+            for (let s = 0; s < numSpirals; s++) {
+                const spiralOffset = (s * Math.PI * 2) / numSpirals;
+                for (let i = 0; i < particlesPerSpiral; i++) {
+                    const ratio = i / particlesPerSpiral; // 0 = sommet, 1 = base
+                    const y = ratio * treeHeight;
+                    const radius = ratio * maxRadius;
+                    const turns = 5.5;
+                    const angle = ratio * Math.PI * 2 * turns + spiralOffset;
+
+                    treeParticles.push({
+                        y: y,
+                        baseRadius: radius,
+                        angle: angle,
+                        size: (1 - ratio * 0.25) * (Math.random() * 2.2 + 1.6),
+                        colorIdx: Math.floor(Math.random() * 7),
+                        twinkleSpeed: Math.random() * 3 + 1.5,
+                        twinklePhase: Math.random() * Math.PI * 2,
+                        type: 'spiral'
+                    });
+                }
+            }
+
+            // Poussière lumineuse / ornements internes pour donner du volume au sapin
+            const innerCount = 150;
+            for (let i = 0; i < innerCount; i++) {
+                const ratio = Math.pow(Math.random(), 0.72);
+                const y = ratio * treeHeight;
+                const radius = ratio * maxRadius * (0.25 + Math.random() * 0.72);
+                const angle = Math.random() * Math.PI * 2;
+                treeParticles.push({
+                    y: y,
+                    baseRadius: radius,
+                    angle: angle,
+                    size: Math.random() * 2 + 1,
+                    colorIdx: Math.floor(Math.random() * 7),
+                    twinkleSpeed: Math.random() * 4 + 2,
+                    twinklePhase: Math.random() * Math.PI * 2,
+                    type: 'ornament'
+                });
+            }
+        }
+
+        function drawTree(t) {
+            const theme = THEMES[currentThemeIndex];
+            const treeHeight = Math.min(height * 0.52, 430);
+            const centerX = width / 2;
+            const topY = height * 0.85 - treeHeight - 15;
+            const rotationSpeed = t * 0.42;
+
+            // Ombre / halo doux au pied du sapin sur la neige
+            ctx.save();
+            const baseGlow = ctx.createRadialGradient(
+                centerX, topY + treeHeight + 10, 5,
+                centerX, topY + treeHeight + 10, treeHeight * 0.45
+            );
+            baseGlow.addColorStop(0, theme.starGlow.replace(/[\d.]+\)$/, '0.32)'));
+            baseGlow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = baseGlow;
+            ctx.beginPath();
+            ctx.ellipse(centerX, topY + treeHeight + 10, treeHeight * 0.42, 26, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Projection 3D des particules et tri par profondeur (Z-buffer)
+            const focal = 520;
+            const projected = [];
+
+            for (let i = 0; i < treeParticles.length; i++) {
+                const p = treeParticles[i];
+                const currentAngle = p.angle + rotationSpeed;
+                const x3d = Math.cos(currentAngle) * p.baseRadius;
+                const z3d = Math.sin(currentAngle) * p.baseRadius;
+
+                const scale = focal / (focal + z3d + 160);
+                const x2d = centerX + x3d * scale;
+                const y2d = topY + p.y;
+
+                projected.push({
+                    x: x2d,
+                    y: y2d,
+                    z: z3d,
+                    scale: scale,
+                    size: p.size * scale,
+                    color: theme.treeColors[p.colorIdx % theme.treeColors.length],
+                    alpha: (0.45 + 0.55 * Math.sin(t * p.twinkleSpeed + p.twinklePhase)) * (z3d > 0 ? 0.55 : 1)
+                });
+            }
+
+            // Dessiner d'abord les particules à l'arrière
+            projected.sort((a, b) => b.z - a.z);
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < projected.length; i++) {
+                const pt = projected[i];
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fillStyle = pt.color;
+                ctx.globalAlpha = pt.alpha * 0.9;
+                ctx.fill();
+
+                // Petit halo pour les particules les plus proches
+                if (pt.z < 10 && pt.size > 2.2) {
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, pt.size * 2.5, 0, Math.PI * 2);
+                    ctx.globalAlpha = pt.alpha * 0.16;
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+            // Étoile brillante au sommet avec rayons pulsants
+            drawTopStar(centerX, topY - 4, t, theme);
+        }
+
+        function drawTopStar(x, y, t, theme) {
+            const pulse = 1 + 0.18 * Math.sin(t * 3.2);
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.globalCompositeOperation = 'lighter';
+
+            // Halo principal
+            const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, 58 * pulse);
+            glow.addColorStop(0, theme.starColor);
+            glow.addColorStop(0.28, theme.starGlow);
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(0, 0, 58 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Rayons de lumière fins qui tournent doucement
+            ctx.save();
+            ctx.rotate(t * 0.25);
+            ctx.fillStyle = theme.starColor;
+            for (let i = 0; i < 4; i++) {
+                ctx.rotate(Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(0, -3);
+                ctx.lineTo(28 * pulse, 0);
+                ctx.lineTo(0, 3);
+                ctx.lineTo(-28 * pulse, 0);
+                ctx.closePath();
+                ctx.globalAlpha = 0.55;
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Étoile centrale à 5 branches
+            ctx.beginPath();
+            const spikes = 5;
+            const outerR = 14 * (0.95 + 0.08 * Math.sin(t * 4));
+            const innerR = 6;
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? outerR : innerR;
+                const a = (i * Math.PI) / spikes - Math.PI / 2;
+                if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * ====================================================================
+         * 6. FLOCONS DE NEIGE EN PARALLAXE
+         * ====================================================================
+         */
+        let snowflakes = [];
+        function initSnow() {
+            snowflakes = [];
+            const count = Math.min(200, Math.floor((width * height) / 5500));
+            for (let i = 0; i < count; i++) {
+                const depth = Math.random(); // 0 = loin, 1 = proche
+                snowflakes.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    radius: 0.9 + depth * 2.8,
+                    speedY: 0.55 + depth * 1.9,
+                    speedX: (Math.random() - 0.5) * 0.4,
+                    depth: depth,
+                    alpha: 0.25 + depth * 0.65,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    swaySpeed: 0.8 + Math.random() * 1.4
+                });
+            }
+        }
+
+        function updateAndDrawSnow(t) {
+            // Vent doux influencé par la position horizontale de la souris
+            const targetWind = ((pointer.targetX / width) - 0.5) * 2.2;
+            pointer.windOffset += (targetWind - pointer.windOffset) * 0.04;
+
+            for (let i = 0; i < snowflakes.length; i++) {
+                const f = snowflakes[i];
+                f.y += f.speedY;
+                f.x += f.speedX + Math.sin(t * f.swaySpeed + f.swayPhase) * (0.35 + f.depth * 0.5) + pointer.windOffset * (0.4 + f.depth * 0.9);
+
+                if (f.y > height + 10) {
+                    f.y = -10;
+                    f.x = Math.random() * width;
+                }
+                if (f.x > width + 10) f.x = -10;
+                if (f.x < -10) f.x = width + 10;
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                ctx.fill();
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 7. ÉTINCELLES, POUSSIÈRE DE FÉE & FEUX D'ARTIFICE INTERACTIFS
+         * ====================================================================
+         */
+        let sparks = [];
+
+        function spawnFairyDust(x, y, count = 2) {
+            const theme = THEMES[currentThemeIndex];
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 1.6 + 0.3;
+                sparks.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 0.4,
+                    life: 1,
+                    decay: 0.02 + Math.random() * 0.025,
+                    size: Math.random() * 2.5 + 1,
+                    color: theme.treeColors[Math.floor(Math.random() * theme.treeColors.length)],
+                    gravity: 0.025
+                });
+            }
+        }
+
+        function spawnFirework(x, y) {
+            const theme = THEMES[currentThemeIndex];
+            const count = 48;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+                const speed = Math.random() * 3.8 + 1.4;
+                sparks.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1,
+                    decay: 0.012 + Math.random() * 0.014,
+                    size: Math.random() * 2.8 + 1.2,
+                    color: theme.treeColors[Math.floor(Math.random() * theme.treeColors.length)],
+                    gravity: 0.048
+                });
+            }
+        }
+
+        function launchFireworkShow() {
+            const bursts = 4;
+            for (let i = 0; i < bursts; i++) {
+                setTimeout(() => {
+                    const fx = width * (0.18 + Math.random() * 0.64);
+                    const fy = height * (0.16 + Math.random() * 0.32);
+                    spawnFirework(fx, fy);
+                }, i * 320);
+            }
+        }
+
+        function updateAndDrawSparks() {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const p = sparks[i];
+                p.vx *= 0.985;
+                p.vy += p.gravity;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    sparks.splice(i, 1);
+                    continue;
+                }
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life;
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        // Événements Souris / Tactile
+        window.addEventListener('pointermove', (e) => {
+            pointer.targetX = e.clientX;
+            pointer.targetY = e.clientY;
+            if (Math.random() < 0.75) {
+                spawnFairyDust(e.clientX, e.clientY, 2);
+            }
+        });
+
+        window.addEventListener('pointerdown', (e) => {
+            // Ne pas déclencher de feu d'artifice si on clique sur les boutons
+            if (e.target.closest('button')) return;
+            spawnFirework(e.clientX, e.clientY);
+        });
+
+        /**
+         * ====================================================================
+         * 8. BOÎTE À MUSIQUE DE NOËL (Web Audio API - "Jingle Bells")
+         * ====================================================================
+         */
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let melodyTimeout = null;
+        let noteIndex = 0;
+
+        // Mélodie simplifiée de "Jingle Bells" (Fréquence en Hz, durée en secondes)
+        const JINGLE_BELLS = [
+            [659.25, 0.28], [659.25, 0.28], [659.25, 0.56],
+            [659.25, 0.28], [659.25, 0.28], [659.25, 0.56],
+            [659.25, 0.28], [783.99, 0.28], [523.25, 0.42], [587.33, 0.14], [659.25, 1.0],
+            [698.46, 0.28], [698.46, 0.28], [698.46, 0.42], [698.46, 0.14],
+            [698.46, 0.28], [659.25, 0.28], [659.25, 0.28], [659.25, 0.14], [659.25, 0.14],
+            [659.25, 0.28], [587.33, 0.28], [587.33, 0.28], [659.25, 0.28], [587.33, 0.56], [783.99, 0.65],
+            [0, 0.35] // Courte pause avant de boucler
+        ];
+
+        function playMusicBoxNote(freq, duration) {
+            if (!audioCtx || freq === 0) return;
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+
+            // Harmonique cristalline façon boîte à musique
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'triangle';
+            osc2.frequency.setValueAtTime(freq * 2, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + duration * 2.1);
+
+            gain2.gain.setValueAtTime(0.001, now);
+            gain2.gain.exponentialRampToValueAtTime(0.03, now + 0.015);
+            gain2.gain.exponentialRampToValueAtTime(0.0005, now + duration * 1.1);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc2.start(now);
+            osc.stop(now + duration * 2.2);
+            osc2.stop(now + duration * 1.2);
+        }
+
+        function scheduleNextNote() {
+            if (!isMusicPlaying) return;
+            const [freq, dur] = JINGLE_BELLS[noteIndex];
+            playMusicBoxNote(freq, dur);
+            noteIndex = (noteIndex + 1) % JINGLE_BELLS.length;
+            melodyTimeout = setTimeout(scheduleNextNote, dur * 1000);
+        }
+
+        function toggleMusic() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            isMusicPlaying = !isMusicPlaying;
+            const btn = document.getElementById('btnMusic');
+            const iconOn = document.getElementById('iconMusicOn');
+            const iconOff = document.getElementById('iconMusicOff');
+
+            if (isMusicPlaying) {
+                btn.classList.add('active');
+                iconOn.classList.remove('hidden');
+                iconOff.classList.add('hidden');
+                scheduleNextNote();
+            } else {
+                btn.classList.remove('active');
+                iconOn.classList.add('hidden');
+                iconOff.classList.remove('hidden');
+                clearTimeout(melodyTimeout);
+            }
+        }
+
+        /**
+         * ====================================================================
+         * 9. INTERACTIONS DES BOUTONS DE CONTRÔLE
+         * ====================================================================
+         */
+        document.getElementById('btnMusic').addEventListener('click', toggleMusic);
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            currentThemeIndex = (currentThemeIndex + 1) % THEMES.length;
+            const theme = THEMES[currentThemeIndex];
+            document.getElementById('themeLabel').textContent = theme.name;
+            document.getElementById('themeDot').className = `w-3 h-3 rounded-full bg-gradient-to-tr ${theme.dotClass} shadow`;
+            // Petit éclat festif au changement de thème
+            spawnFirework(width / 2, height * 0.34);
+        });
+
+        document.getElementById('btnFireworks').addEventListener('click', launchFireworkShow);
+
+        /**
+         * ====================================================================
+         * 10. BOUCLE D'ANIMATION PRINCIPALE (60 FPS)
+         * ====================================================================
+         */
+        function animate(timestamp) {
+            globalTime = timestamp * 0.001;
+
+            drawSkyAndStars(globalTime);
+            drawAurora(globalTime);
+            updateAndDrawSleigh(globalTime);
+            drawSnowHills();
+            drawTree(globalTime);
+            updateAndDrawSnow(globalTime);
+            updateAndDrawSparks();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Initialisation au chargement de la page
+        window.onload = function () {
+            resize();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
